@@ -552,8 +552,11 @@ static void *handle_client_request(void *arg) {
     http_response_code_e code;
     log_s *log = client->server->log;
     log_info(log, "handling new client connection from %s", client->ip);
-    request_s *request = request_get(client);
-    http_variable_s *var = request->headers;
+    request_s *request = NULL;
+    if (http_handshake(client) != 0) {
+        goto terminate;
+    }
+    request = request_get(client);
     if (request == NULL) {
         parse_error = REQUEST_PARSE_INTERNAL;
     } else {
@@ -620,8 +623,8 @@ static void *handle_client_request(void *arg) {
     size_t offset = 0;
     while (out_len > 0) {
         debug("out_len = %d, offset = %d\n", out_len, offset);
-        size_t sent = http_write(client, output + offset, out_len);
-        debug("sent = %d\n", sent);
+        ssize_t sent = http_write(client, output + offset, out_len);
+        debug("sent = %zd\n", sent);
         if (sent < 1) {
             log_error(log, "Error sending header to client %s: %s", client->ip, strerror(errno));
             goto terminate;

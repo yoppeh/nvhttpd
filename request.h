@@ -68,8 +68,8 @@ typedef struct request_s {
     char *uri_fragment;
     char *uri;
     char *buffer;
-    size_t buffer_len;
-    size_t buffer_index;
+    ssize_t buffer_len;
+    ssize_t buffer_index;
     http_variable_s *url_variables;
     http_variable_s *headers;
     request_method_e method;

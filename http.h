@@ -92,7 +92,24 @@ extern void http_close(http_server_s *server);
  */
 extern http_server_s *http_init(log_s *log, SSL_CTX *ssl_ctx, const char const *html_path, char *server_ip, int port);
 
-extern size_t http_read(http_client_s *client, void *buffer, size_t len);
-extern size_t http_write(http_client_s *client, const void const *buffer, size_t len);
+/**
+ * @brief Completes the SSL handshake for a client accepted on an SSL server.
+ * Does nothing for a non-SSL client. Call it from the client's own thread.
+ * @param client The client connection.
+ * @return 0 on success, non-zero if the handshake failed (or timed out).
+ */
+extern int http_handshake(http_client_s *client);
+
+/**
+ * @brief Reads from the client.
+ * @return Bytes read, 0 if the client closed the connection, or -1 on error or timeout.
+ */
+extern ssize_t http_read(http_client_s *client, void *buffer, size_t len);
+
+/**
+ * @brief Writes to the client.
+ * @return Bytes written, or -1 on error or timeout.
+ */
+extern ssize_t http_write(http_client_s *client, const void const *buffer, size_t len);
 
 #endif // http_H

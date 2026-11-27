@@ -12,6 +12,7 @@
 #define URL_VAR_VALUE_MAX 1024
 #define PATH_SIZE_MAX 1024
 #define BUFFER_SIZE 512
+#define CLIENT_TIMEOUT_SECONDS 10
 
 #include <arpa/inet.h>
 #include <ctype.h>
@@ -22,6 +23,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/socket.h>
+#include <sys/time.h>
+#include <sys/types.h>
 #include <unistd.h>
 
 #include "cache.h"
@@ -51,24 +55,46 @@ http_client_s *http_accept(http_server_s *server) {
         free(client);
         debug_return NULL;
     }
+    // Without timeouts, a client that connects and never sends (or never reads) blocks its thread forever.
+    struct timeval timeout = { .tv_sec = CLIENT_TIMEOUT_SECONDS, .tv_usec = 0 };
+    if (setsockopt(client->fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout)) < 0 || setsockopt(client->fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout)) < 0) {
+        log_error(server->log, "setsockopt failed: %s", strerror(errno));
+        close(client->fd);
+        free(client);
+        debug_return NULL;
+    }
     if (server->ssl_ctx != NULL) {
         debug("server->ssl_ctx = %p\n", server->ssl_ctx);
+        // The handshake itself is done by http_handshake() in the client's thread, so a slow client can't stall the accept loop.
         client->ssl = SSL_new(server->ssl_ctx);
-        SSL_set_fd(client->ssl, client->fd);
-        ERR_clear_error();
-        if (SSL_accept(client->ssl) <= 0) {
-            log_error(server->log, "ssl accept failed: %s", ERR_reason_error_string(ERR_get_error()));
-            SSL_free(client->ssl);
+        if (client->ssl == NULL) {
+            log_error(server->log, "SSL_new failed: %s", ERR_reason_error_string(ERR_get_error()));
             close(client->fd);
             free(client);
-            debug_return(NULL);
+            debug_return NULL;
         }
+        SSL_set_fd(client->ssl, client->fd);
     } else {
         client->ssl = NULL;
     }
     client->server = server;
     client->ip = inet_ntoa(client->addr.sin_addr);
     debug_return client;
+}
+
+int http_handshake(http_client_s *client) {
+    debug_enter();
+    if (client->ssl == NULL) {
+        debug_return 0;
+    }
+    ERR_clear_error();
+    if (SSL_accept(client->ssl) <= 0) {
+        log_error(client->server->log, "ssl accept failed for client %s: %s", client->ip, ERR_reason_error_string(ERR_get_error()));
+        SSL_free(client->ssl);
+        client->ssl = NULL;
+        debug_return 1;
+    }
+    debug_return 0;
 }
 
 void http_client_close(http_client_s *client) {
@@ -155,37 +181,38 @@ http_server_s *http_init(log_s *log, SSL_CTX *ssl_ctx, const char const *html_pa
     debug_return http;
 }
 
-size_t http_read(http_client_s *client, void *buffer, size_t len) {
-    size_t size = 0;
+ssize_t http_read(http_client_s *client, void *buffer, size_t len) {
+    ssize_t size = 0;
     if (client->server->ssl_ctx == NULL) {
-        debug("non-ssl reading %d bytes\n", len);
+        debug("non-ssl reading %zu bytes\n", len);
         size = recv(client->fd, buffer, len, 0);
-        debug("non-ssl read %d of %d bytes\n", size, len);
+        debug("non-ssl read %zd of %zu bytes\n", size, len);
     } else {
-        debug("ssl reading %d bytes\n", len);
-        size = SSL_read(client->ssl, buffer, len);
+        debug("ssl reading %zu bytes\n", len);
+        size = SSL_read(client->ssl, buffer, (int)len);
         if (size < 0) {
-            int err = SSL_get_error(client->ssl, size);
-            debug("SSL_shutdown failed: %s\n", ERR_reason_error_string(ERR_get_error()));
+            debug("SSL_read failed: %s\n", ERR_reason_error_string(ERR_get_error()));
         }
-        debug("ssl read %d of %d bytes\n", size, len);
+        debug("ssl read %zd of %zu bytes\n", size, len);
     }
     return size;
 }
 
-size_t http_write(http_client_s *client, const void const *buffer, size_t len) {
-    size_t size = 0;
+ssize_t http_write(http_client_s *client, const void const *buffer, size_t len) {
+    ssize_t size = 0;
     if (client->server->ssl_ctx == NULL) {
         debug("non-ssl write\n");
         size = send(client->fd, buffer, len, 0);
-        debug("non-ssl wrote %d of %d bytes\n", size, len);
+        debug("non-ssl wrote %zd of %zu bytes\n", size, len);
     } else {
-        debug("ssl writing %d bytes\n", len);
-        if (SSL_write_ex(client->ssl, buffer, len, &size) == 1) {
-            debug("ssl wrote %d of %d bytes\n", size, len);
+        debug("ssl writing %zu bytes\n", len);
+        size_t written = 0;
+        if (SSL_write_ex(client->ssl, buffer, len, &written) == 1) {
+            size = (ssize_t)written;
+            debug("ssl wrote %zd of %zu bytes\n", size, len);
         } else {
             debug("ssl write failed\n");
-            size = 0;
+            size = -1;
         }
     }
     return size;
