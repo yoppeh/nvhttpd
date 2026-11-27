@@ -153,6 +153,14 @@ http_server_s *http_init(log_s *log, SSL_CTX *ssl_ctx, const char const *html_pa
         free(http);
         debug_return NULL;
     }
+    // Lets a restarted server bind while connections from the previous run are still in TIME_WAIT.
+    int reuse = 1;
+    if (setsockopt(http->fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse)) < 0) {
+        log_error(log, "setsockopt SO_REUSEADDR failed: %s", strerror(errno));
+        close(http->fd);
+        free(http);
+        debug_return NULL;
+    }
     http->addr.sin_family = AF_INET;
     if (strncmp(server_ip, "any", sizeof("any")) == 0) {
         http->addr.sin_addr.s_addr = htonl(INADDR_ANY);

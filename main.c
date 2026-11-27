@@ -545,8 +545,7 @@ static void *handle_client_request(void *arg) {
         debug_return NULL;
     }
     http_client_s *client = (http_client_s *)arg;
-    cache_element_s cache_element;
-    cache_element_s *e;
+    cache_element_s *e = NULL;
     const char const *path = NULL;
     request_parse_error_e parse_error;
     http_response_code_e code;
@@ -598,15 +597,19 @@ static void *handle_client_request(void *arg) {
     }
     if (e == NULL) {
         e = malloc(sizeof(cache_element_s));
+        if (e == NULL) {
+            log_error(log, "Error allocating fallback response: %s", strerror(errno));
+            goto terminate;
+        }
         e->data = (char *)response_code_str[code];
         e->hash = 0;
-        e->len = strlen(cache_element.data);
+        e->len = strlen(e->data);
         e->mime = "text/plain";
         e->next = NULL;
     }
     size_t header_len = 0;
     size_t out_len = 0;
-    size_t data_len = (request->method == REQUEST_METHOD_GET) ? e->len : 0;
+    size_t data_len = (request != NULL && request->method == REQUEST_METHOD_GET) ? e->len : 0;
     header = http_response_header(code, data_len, e->mime, response_headers, &header_len);
     out_len = header_len + data_len;
     char *output = malloc(out_len);

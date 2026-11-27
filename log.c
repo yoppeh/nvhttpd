@@ -132,7 +132,9 @@ void log_write(log_s *log, log_levels_e level, const char *source_name, const in
     output->level = LEVELS[level];
 	time(&output->raw_time);
     va_start(ap, format);
-	len = vsnprintf(output->buffer, LOG_BUFFER_SIZE, format, ap);
+    // vsnprintf returns the length the whole message would have had, so clamp it to what fit, leaving room for the newline and terminator.
+    int n = vsnprintf(output->buffer, LOG_BUFFER_SIZE - 1, format, ap);
+    len = (n < 0) ? 0 : ((size_t)n > LOG_BUFFER_SIZE - 2 ? LOG_BUFFER_SIZE - 2 : (size_t)n);
     output->buffer[len++] = '\n';
     output->buffer[len] = '\0';
 	va_end(ap);
