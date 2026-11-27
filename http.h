@@ -33,7 +33,7 @@ typedef struct http_variable_s {
  * connections, the log handle for logging output and the address structure.
  */
 typedef struct http_server_s {
-    const char const *html_path;
+    const char *html_path;
     log_s *log;
     int fd;
     SSL_CTX *ssl_ctx;
@@ -90,7 +90,7 @@ extern void http_close(http_server_s *server);
  * @return Pointer to the http_server_s representing the HTTP connection, or
  * NULL on error. 
  */
-extern http_server_s *http_init(log_s *log, SSL_CTX *ssl_ctx, const char const *html_path, char *server_ip, int port);
+extern http_server_s *http_init(log_s *log, SSL_CTX *ssl_ctx, const char *html_path, char *server_ip, int port);
 
 /**
  * @brief Completes the SSL handshake for a client accepted on an SSL server.
@@ -110,6 +110,6 @@ extern ssize_t http_read(http_client_s *client, void *buffer, size_t len);
  * @brief Writes to the client.
  * @return Bytes written, or -1 on error or timeout.
  */
-extern ssize_t http_write(http_client_s *client, const void const *buffer, size_t len);
+extern ssize_t http_write(http_client_s *client, const void *buffer, size_t len);
 
 #endif // http_H

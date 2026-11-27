@@ -25,7 +25,7 @@
 // process id, the thread id, the source name, the line number, and the level.
 #define LOG_BUFFER_SIZE 1024
 
-static const char const *LEVELS[] = {
+static const char *LEVELS[] = {
 	"ERROR",
 	"WARN",
 	"INFO",
@@ -35,9 +35,9 @@ static const char const *LEVELS[] = {
 
 typedef struct output_s {
     time_t raw_time;
-    const char const *source;
+    const char *source;
     int line;
-    const char const *level;
+    const char *level;
     char buffer[LOG_BUFFER_SIZE];
     pid_t tid;
     struct output_s *next;

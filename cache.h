@@ -46,6 +46,6 @@ extern int cache_init(void);
  * @param path The path to recursively load the cache from.
  * @param log Handle for logging.
  * @return 0 on success, 1 on no memory.
- */extern int cache_load(const char const *path, log_s *log);
+ */extern int cache_load(const char *path, log_s *log);
 
 #endif // CACHE_H

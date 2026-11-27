@@ -15,7 +15,7 @@
 #include "debug.h"
 #include "option.h"
 
-extern const char const *program_name;
+extern const char *program_name;
 
 static option_s *match_option(option_s **options, char *s);
 

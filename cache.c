@@ -38,9 +38,9 @@ static void free_cache(cache_s *cache);
 static inline size_t hash(const char *key);
 static int init_element(cache_element_s *e);
 static cache_element_s *insert(const char *path, size_t full_hash);
-static int load_dir(cache_s *cache, cache_element_s **list, const char const *base_path, const char const *path);
+static int load_dir(cache_s *cache, cache_element_s **list, const char *base_path, const char *path);
 
-cache_element_s *cache_find(const char const *path) {
+cache_element_s *cache_find(const char *path) {
     debug_enter();
     cache_element_s *p = NULL;
     cache_element_s *r = NULL;
@@ -89,7 +89,7 @@ int cache_init(void) {
     debug_return 0;
 }
 
-int cache_load(const char const *path, log_s *log) {
+int cache_load(const char *path, log_s *log) {
     debug_enter();
     log_info(log, "Loading cache from %s", path);
     int rc = 1;
@@ -327,7 +327,7 @@ term:
     debug_return rc;
 }
 
-static int load_dir(cache_s *cache, cache_element_s **list, const char const *base_path, const char const *path) {
+static int load_dir(cache_s *cache, cache_element_s **list, const char *base_path, const char *path) {
     debug_enter();
     if (cache == NULL) {
         debug_return 1;

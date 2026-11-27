@@ -32,10 +32,10 @@
 
 #define log_file_def stdout
 
-const char const *program_name = "nvhttpd";
-const char const *program_ver_major = "0";
-const char const *program_ver_minor = "0";
-const char const *program_ver_revision = "1";
+const char *program_name = "nvhttpd";
+const char *program_ver_major = "0";
+const char *program_ver_minor = "0";
+const char *program_ver_revision = "1";
 
 static const char response_400_path_def[] = "/error/400.html";
 static const char response_404_path_def[] = "/error/404.html";
@@ -52,7 +52,7 @@ static const char server_ip_def[] = "any";
 static const char server_string_def[] = "nvhttpd";
 const int max_threads = 100;
 
-static const char const *strong_ciphers = 
+static const char *strong_ciphers = 
     "ECDHE-ECDSA-AES256-GCM-SHA384:"
     "ECDHE-RSA-AES256-GCM-SHA384:"
     "ECDHE-ECDSA-CHACHA20-POLY1305:"
@@ -546,7 +546,7 @@ static void *handle_client_request(void *arg) {
     }
     http_client_s *client = (http_client_s *)arg;
     cache_element_s *e = NULL;
-    const char const *path = NULL;
+    const char *path = NULL;
     request_parse_error_e parse_error;
     http_response_code_e code;
     log_s *log = client->server->log;

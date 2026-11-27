@@ -15,7 +15,7 @@
 #include "request.h"
 #include "response.h"
 
-const char const *response_code_str[] = {
+const char *response_code_str[] = {
     "200 OK",
     "400 Bad Request",
     "404 Not Found",

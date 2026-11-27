@@ -33,7 +33,7 @@ typedef struct http_response_s {
 /**
  * @brief Table of response code strings mapped to http_response_code_e codes.
  */
-extern const char const *response_code_str[];
+extern const char *response_code_str[];
 
 /**
  * @brief Generates an HTTP response header appropriate for the given 

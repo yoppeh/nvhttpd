@@ -138,7 +138,7 @@ void http_close(http_server_s *server) {
     debug_return;
 }
 
-http_server_s *http_init(log_s *log, SSL_CTX *ssl_ctx, const char const *html_path, char *server_ip, int port) {
+http_server_s *http_init(log_s *log, SSL_CTX *ssl_ctx, const char *html_path, char *server_ip, int port) {
     debug_enter();
     http_server_s *http = malloc(sizeof(http_server_s));
     if (http == NULL) {
@@ -206,7 +206,7 @@ ssize_t http_read(http_client_s *client, void *buffer, size_t len) {
     return size;
 }
 
-ssize_t http_write(http_client_s *client, const void const *buffer, size_t len) {
+ssize_t http_write(http_client_s *client, const void *buffer, size_t len) {
     ssize_t size = 0;
     if (client->server->ssl_ctx == NULL) {
         debug("non-ssl write\n");
